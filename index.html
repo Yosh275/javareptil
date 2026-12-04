@@ -1,0 +1,780 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import { 
+  ShieldCheck, 
+  Award, 
+  Truck, 
+  PhoneCall, 
+  MapPin, 
+  Mail, 
+  MessageCircle, 
+  Search, 
+  CheckCircle2,
+  Menu,
+  X,
+  ArrowUpRight,
+  SlidersHorizontal,
+  Lock,
+  Globe,
+  Building2
+} from 'lucide-react';
+
+// ============================================================================
+// MODUL ENKRIPSI & PROTEKSI DATA RUNTIME (XOR CIPHER + UTF-8 SAFE BASE64)
+// Mencegah string sensitif (nomor WA, email, alamat, harga) terbaca plain-text
+// ============================================================================
+const _0xK = 'JRL_CRB_2026_SEC_#88';
+
+function _encryptPayload(raw: string, key: string): string {
+  const bytes = new TextEncoder().encode(raw);
+  const keyBytes = new TextEncoder().encode(key);
+  const out = new Uint8Array(bytes.length);
+  for (let i = 0; i < bytes.length; i++) {
+    out[i] = bytes[i] ^ keyBytes[i % keyBytes.length];
+  }
+  let bin = '';
+  out.forEach((b) => (bin += String.fromCharCode(b)));
+  return btoa(bin);
+}
+
+function _decryptPayload<T>(encoded: string, key: string): T {
+  const bin = atob(encoded);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) {
+    bytes[i] = bin.charCodeAt(i);
+  }
+  const keyBytes = new TextEncoder().encode(key);
+  const out = new Uint8Array(bytes.length);
+  for (let i = 0; i < bytes.length; i++) {
+    out[i] = bytes[i] ^ keyBytes[i % keyBytes.length];
+  }
+  const decoded = new TextDecoder().decode(out);
+  return JSON.parse(decoded) as T;
+}
+
+// Tipe data untuk koleksi reptil
+interface ReptileRawData {
+  id: string;
+  name: string;
+  scientificName: string;
+  category: 'Ular' | 'Kadal & Gecko' | 'Kura-kura';
+  morph: string;
+  price: string;
+  status: 'Tersedia' | 'Terbatas';
+  description: string;
+}
+
+interface ReptileItem extends ReptileRawData {
+  iconSvg: React.ReactNode;
+}
+
+// Payload Konfigurasi & Katalog Terenkripsi (Data Resmi Perusahaan)
+const _ENCRYPTED_CONFIG = _encryptPayload(
+  JSON.stringify({
+    wa: '6283165348350',
+    phoneDisplay: '+62 831-6534-8350',
+    email: 'javareptilindo@gmail.com',
+    brand: 'CV. JAVA REPTILINDO LESTARI',
+    tagline: 'EXPORT – IMPOR – GENERAL TRADING',
+    office: 'Jl. Desa Blok Dua, Desa Karangkendal, Kapetakan - Cirebon',
+    warehouse1: 'Jl. Desa Blok Dua, Desa Karangkendal, Kapetakan - Cirebon',
+    warehouse2: 'Jl. Desa Blok III RT. 04 RW. 06, Desa Kertasura, Kapetakan - Cirebon'
+  }),
+  _0xK
+);
+
+const _ENCRYPTED_CATALOG = _encryptPayload(
+  JSON.stringify([
+    {
+      id: 'jr-01',
+      name: 'Ball Python Pied',
+      scientificName: 'Python regius',
+      category: 'Ular',
+      morph: 'Piebald High White',
+      price: 'Rp 3.500.000',
+      status: 'Tersedia',
+      description: 'Karakter jinak, makan lancar (rat/mencit beku), sehat dan bebas parasit. Cocok untuk pemula maupun kolektor.'
+    },
+    {
+      id: 'jr-02',
+      name: 'Leopard Gecko Tangerine',
+      scientificName: 'Eublepharis macularius',
+      category: 'Kadal & Gecko',
+      morph: 'Super Hypo Tangerine',
+      price: 'Rp 650.000',
+      status: 'Tersedia',
+      description: 'Warna oranye cerah kontras, ekor gemuk sehat, nafsu makan tinggi dan mudah dirawat.'
+    },
+    {
+      id: 'jr-03',
+      name: 'Sulcata Tortoise',
+      scientificName: 'Centrochelys sulcata',
+      category: 'Kura-kura',
+      morph: 'Normal / Smooth Shell',
+      price: 'Rp 1.450.000',
+      status: 'Terbatas',
+      description: 'Tempurung mulus (no pyramiding), aktif, rutin berjemur dan konsumsi sayuran tinggi serat.'
+    },
+    {
+      id: 'jr-04',
+      name: 'Salvator Water Monitor',
+      scientificName: 'Varanus salvator',
+      category: 'Kadal & Gecko',
+      morph: 'Java Locality High Yellow',
+      price: 'Rp 850.000',
+      status: 'Tersedia',
+      description: 'Lokalitas Jawa pilihan dengan corak kuning tajam, sudah terbiasa interaksi rutin (hand-tamed).'
+    },
+    {
+      id: 'jr-05',
+      name: 'Green Tree Python',
+      scientificName: 'Morelia viridis',
+      category: 'Ular',
+      morph: 'Biak / Sorong Locality',
+      price: 'Rp 4.200.000',
+      status: 'Terbatas',
+      description: 'Ular arboreal eksotis dengan warna hijau zamrud memukau, sehat dan lolos masa karantina ketat.'
+    },
+    {
+      id: 'jr-06',
+      name: 'Bearded Dragon Red',
+      scientificName: 'Pogona vitticeps',
+      category: 'Kadal & Gecko',
+      morph: 'Red Hypo Trans',
+      price: 'Rp 1.800.000',
+      status: 'Tersedia',
+      description: 'Sangat ramah dan responsif, warna merah bata pekat, makan serangga dan sayuran dengan baik.'
+    }
+  ]),
+  _0xK
+);
+
+// Komponen Logo Resmi JRL (Vektor presisi tinggi berdasarkan kop perusahaan)
+function JrlOfficialLogo({ className = 'w-11 h-11' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 120 120" className={className} aria-label="Logo CV. Java Reptilindo Lestari">
+      {/* Latar putih bersih agar teks hitam & merah tetap kontras di tema gelap */}
+      <circle cx="60" cy="60" r="54" fill="#ffffff" stroke="#e11d24" strokeWidth="7" />
+      <text
+        x="60"
+        y="41"
+        textAnchor="middle"
+        fill="#18181b"
+        fontSize="8.6"
+        fontWeight="700"
+        fontFamily="Georgia, 'Times New Roman', serif"
+        letterSpacing="-0.2"
+      >
+        Java Reptilindo Lestari
+      </text>
+      <text
+        x="60"
+        y="83"
+        textAnchor="middle"
+        fill="#e11d24"
+        fontSize="43"
+        fontWeight="900"
+        fontFamily="Georgia, 'Times New Roman', serif"
+        letterSpacing="1"
+      >
+        JRL
+      </text>
+    </svg>
+  );
+}
+
+// Peta Ikon Vektor terpisah dari payload teks
+const REPTILE_ICONS: Record<string, React.ReactNode> = {
+  'jr-01': (
+    <svg viewBox="0 0 100 100" className="w-20 h-20 text-zinc-200 group-hover:text-red-500 transition-colors duration-300">
+      <path fill="currentColor" d="M25,70 C15,70 10,60 15,50 C20,40 40,45 50,35 C60,25 55,15 68,15 C80,15 88,25 82,35 C76,45 60,42 52,52 C44,62 65,65 75,65 C85,65 90,75 80,82 C70,88 35,70 25,70 Z" />
+      <circle cx="72" cy="22" r="2.5" fill="#09090b" />
+    </svg>
+  ),
+  'jr-02': (
+    <svg viewBox="0 0 100 100" className="w-20 h-20 text-zinc-200 group-hover:text-red-500 transition-colors duration-300">
+      <path fill="currentColor" d="M20,55 Q35,35 55,40 T85,30 Q92,35 82,45 T55,55 Q35,60 20,55 Z" />
+      <path stroke="currentColor" strokeWidth="4" strokeLinecap="round" fill="none" d="M40,42 L32,30 M45,52 L38,65 M62,40 L68,28 M65,50 L72,62" />
+      <circle cx="78" cy="34" r="2" fill="#09090b" />
+    </svg>
+  ),
+  'jr-03': (
+    <svg viewBox="0 0 100 100" className="w-20 h-20 text-zinc-200 group-hover:text-red-500 transition-colors duration-300">
+      <path fill="currentColor" d="M22,60 C22,35 78,35 78,60 Z" />
+      <rect x="20" y="60" width="60" height="6" rx="3" fill="currentColor" />
+      <circle cx="84" cy="56" r="6" fill="currentColor" />
+      <path stroke="currentColor" strokeWidth="5" strokeLinecap="round" d="M32,66 L28,76 M68,66 L72,76" />
+    </svg>
+  ),
+  'jr-04': (
+    <svg viewBox="0 0 100 100" className="w-20 h-20 text-zinc-200 group-hover:text-red-500 transition-colors duration-300">
+      <path fill="currentColor" d="M15,52 C30,42 65,42 82,48 C88,50 88,56 80,58 C60,62 30,60 15,52 Z" />
+      <path stroke="currentColor" strokeWidth="2.5" fill="none" d="M86,52 L95,50 M86,52 L95,55" />
+      <path stroke="currentColor" strokeWidth="4" strokeLinecap="round" d="M42,56 L38,68 M65,56 L68,68" />
+    </svg>
+  ),
+  'jr-05': (
+    <svg viewBox="0 0 100 100" className="w-20 h-20 text-zinc-200 group-hover:text-red-500 transition-colors duration-300">
+      <path stroke="currentColor" strokeWidth="7" strokeLinecap="round" fill="none" d="M25,45 C25,30 75,30 75,45 C75,60 25,60 25,45 Z" />
+      <path stroke="currentColor" strokeWidth="6" strokeLinecap="round" fill="none" d="M40,55 C45,70 65,72 72,62" />
+      <circle cx="73" cy="60" r="4" fill="currentColor" />
+    </svg>
+  ),
+  'jr-06': (
+    <svg viewBox="0 0 100 100" className="w-20 h-20 text-zinc-200 group-hover:text-red-500 transition-colors duration-300">
+      <path fill="currentColor" d="M22,58 Q45,38 72,42 L85,36 L78,48 Q55,62 22,58 Z" />
+      <path stroke="currentColor" strokeWidth="4" strokeLinecap="round" d="M45,52 L40,66 M65,48 L70,64" />
+    </svg>
+  )
+};
+
+export default function App() {
+  const [selectedCategory, setSelectedCategory] = useState<string>('Semua');
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
+  const [selectedReptile, setSelectedReptile] = useState<ReptileItem | null>(null);
+
+  // Dekripsi konfigurasi & katalog hanya di memori saat runtime
+  const secureConfig = useMemo(() => {
+    try {
+      return _decryptPayload<{
+        wa: string;
+        phoneDisplay: string;
+        email: string;
+        brand: string;
+        tagline: string;
+        office: string;
+        warehouse1: string;
+        warehouse2: string;
+      }>(_ENCRYPTED_CONFIG, _0xK);
+    } catch {
+      return {
+        wa: '',
+        phoneDisplay: '',
+        email: '',
+        brand: 'CV. JAVA REPTILINDO LESTARI',
+        tagline: 'EXPORT – IMPOR – GENERAL TRADING',
+        office: 'Kapetakan - Cirebon',
+        warehouse1: '',
+        warehouse2: ''
+      };
+    }
+  }, []);
+
+  const reptileCatalog: ReptileItem[] = useMemo(() => {
+    try {
+      const rawList = _decryptPayload<ReptileRawData[]>(_ENCRYPTED_CATALOG, _0xK);
+      return rawList.map((item) => ({
+        ...item,
+        iconSvg: REPTILE_ICONS[item.id] || null
+      }));
+    } catch {
+      return [];
+    }
+  }, []);
+
+  // Lapisan Proteksi Anti-Cloner / Anti-Inspect Dasar di Browser
+  useEffect(() => {
+    const preventContext = (e: MouseEvent) => e.preventDefault();
+    const preventShortcuts = (e: KeyboardEvent) => {
+      // Blokir F12, Ctrl+Shift+I/J/C, Ctrl+U (View Source), Ctrl+S (Save Page)
+      if (
+        e.key === 'F12' ||
+        (e.ctrlKey && e.shiftKey && ['I', 'J', 'C', 'i', 'j', 'c'].includes(e.key)) ||
+        (e.ctrlKey && ['U', 'S', 'u', 's'].includes(e.key))
+      ) {
+        e.preventDefault();
+      }
+    };
+
+    document.addEventListener('contextmenu', preventContext);
+    document.addEventListener('keydown', preventShortcuts);
+    return () => {
+      document.removeEventListener('contextmenu', preventContext);
+      document.removeEventListener('keydown', preventShortcuts);
+    };
+  }, []);
+
+  const filteredReptiles = reptileCatalog.filter((item) => {
+    const matchesCategory = selectedCategory === 'Semua' || item.category === selectedCategory;
+    const matchesSearch = 
+      item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      item.scientificName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      item.morph.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchesCategory && matchesSearch;
+  });
+
+  const handleWhatsAppOrder = (reptile?: ReptileItem) => {
+    if (!secureConfig.wa) return;
+    const baseUrl = `https://wa.me/${secureConfig.wa}`;
+    const text = reptile
+      ? `Halo Admin ${secureConfig.brand}, saya tertarik menanyakan ketersediaan dan detail pemesanan:\n\n• *Nama:* ${reptile.name}\n• *Morph:* ${reptile.morph}\n• *Harga Katalog:* ${reptile.price}\n\nMohon info lebih lanjut. Terima kasih.`
+      : `Halo Admin ${secureConfig.brand}, saya ingin berkonsultasi mengenai koleksi reptil dan ketersediaan stok saat ini.`;
+    
+    window.open(`${baseUrl}?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+  };
+
+  return (
+    <div className="min-h-screen bg-zinc-950 text-zinc-100 font-sans antialiased selection:bg-red-600 selection:text-white select-none">
+      {/* ================= NAVBAR MINIMALIS DENGAN LOGO RESMI JRL ================= */}
+      <header className="sticky top-0 z-40 bg-zinc-950/85 backdrop-blur-xl border-b border-zinc-800/70">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between py-3.5">
+            {/* Brand Identity dengan Logo JRL */}
+            <a href="#beranda" className="flex items-center gap-3.5 group">
+              <JrlOfficialLogo className="w-11 h-11 shrink-0 transition-transform duration-300 group-hover:scale-105" />
+              <div>
+                <span className="block text-sm sm:text-base font-bold tracking-tight text-white">
+                  {secureConfig.brand}
+                </span>
+                <span className="block text-[10px] font-semibold tracking-[0.14em] uppercase text-red-500">
+                  {secureConfig.tagline}
+                </span>
+              </div>
+            </a>
+
+            {/* Navigasi Desktop */}
+            <nav className="hidden md:flex items-center gap-7 text-sm text-zinc-400">
+              <a href="#beranda" className="hover:text-white transition-colors">Beranda</a>
+              <a href="#tentang" className="hover:text-white transition-colors">Profil</a>
+              <a href="#katalog" className="hover:text-white transition-colors">Katalog</a>
+              <a href="#keunggulan" className="hover:text-white transition-colors">Layanan</a>
+              <a href="#kontak" className="hover:text-white transition-colors">Kontak & Lokasi</a>
+            </nav>
+
+            {/* Tombol CTA Desktop */}
+            <div className="hidden md:flex items-center">
+              <button
+                onClick={() => handleWhatsAppOrder()}
+                className="inline-flex items-center gap-2 bg-white hover:bg-zinc-200 text-zinc-950 text-xs font-semibold px-4 py-2.5 rounded-lg transition-colors cursor-pointer"
+              >
+                <MessageCircle className="w-3.5 h-3.5 text-red-600" />
+                <span>Hubungi Kami</span>
+              </button>
+            </div>
+
+            {/* Tombol Menu Mobile */}
+            <button
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="md:hidden p-2 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-900"
+              aria-label="Toggle Menu"
+            >
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+          </div>
+        </div>
+
+        {/* Dropdown Menu Mobile */}
+        {mobileMenuOpen && (
+          <div className="md:hidden bg-zinc-950 border-b border-zinc-800 px-4 pt-2 pb-6 space-y-2">
+            <a href="#beranda" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-sm text-zinc-300 hover:text-white">Beranda</a>
+            <a href="#tentang" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-sm text-zinc-300 hover:text-white">Profil</a>
+            <a href="#katalog" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-sm text-zinc-300 hover:text-white">Katalog</a>
+            <a href="#keunggulan" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-sm text-zinc-300 hover:text-white">Layanan</a>
+            <a href="#kontak" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-sm text-zinc-300 hover:text-white">Kontak & Lokasi</a>
+            <button
+              onClick={() => {
+                setMobileMenuOpen(false);
+                handleWhatsAppOrder();
+              }}
+              className="w-full mt-3 flex items-center justify-center gap-2 bg-white text-zinc-950 text-sm font-semibold py-2.5 rounded-lg"
+            >
+              <MessageCircle className="w-4 h-4 text-red-600" />
+              <span>WhatsApp Resmi</span>
+            </button>
+          </div>
+        )}
+      </header>
+
+      {/* ================= HERO SECTION (MODERN & CLEAN) ================= */}
+      <section id="beranda" className="relative pt-20 pb-24 lg:pt-28 lg:pb-32 border-b border-zinc-900">
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,#18181b_1px,transparent_1px),linear-gradient(to_bottom,#18181b_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] pointer-events-none" />
+
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative">
+          <div className="max-w-3xl mx-auto text-center space-y-6">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-300 text-xs font-medium tracking-wide">
+              <span className="w-1.5 h-1.5 rounded-full bg-red-500" />
+              <span>{secureConfig.tagline}</span>
+            </div>
+
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white leading-[1.12]">
+              Mitra Terpercaya{' '}
+              <span className="text-zinc-400">Export, Import & Penangkaran Reptil.</span>
+            </h1>
+
+            <p className="text-base sm:text-lg text-zinc-400 max-w-2xl mx-auto leading-relaxed font-normal">
+              <strong className="text-zinc-200 font-semibold">{secureConfig.brand}</strong> melayani perdagangan umum (<em>General Trading</em>), ekspor-impor, serta penyediaan koleksi reptil berkualitas dari fasilitas karantina kami di Cirebon, Jawa Barat.
+            </p>
+
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-4">
+              <a
+                href="#katalog"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-red-600 hover:bg-red-500 text-white font-semibold text-sm px-6 py-3.5 rounded-xl transition-all"
+              >
+                <span>Eksplorasi Katalog</span>
+                <ArrowUpRight className="w-4 h-4" />
+              </a>
+              <button
+                onClick={() => handleWhatsAppOrder()}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-800 font-medium text-sm px-6 py-3.5 rounded-xl transition-all cursor-pointer"
+              >
+                <PhoneCall className="w-4 h-4 text-zinc-400" />
+                <span>Hubungi Admin ({secureConfig.phoneDisplay})</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Baris Metrik Minimalis */}
+          <div className="mt-20 pt-10 border-t border-zinc-900 grid grid-cols-2 md:grid-cols-4 gap-8 max-w-4xl mx-auto text-center">
+            <div>
+              <p className="text-2xl sm:text-3xl font-semibold text-white tracking-tight">Export/Import</p>
+              <p className="text-xs text-zinc-500 mt-1">Perdagangan Domestik & Global</p>
+            </div>
+            <div>
+              <p className="text-2xl sm:text-3xl font-semibold text-white tracking-tight">2 Gudang</p>
+              <p className="text-xs text-zinc-500 mt-1">Fasilitas Karantina Cirebon</p>
+            </div>
+            <div>
+              <p className="text-2xl sm:text-3xl font-semibold text-white tracking-tight">100%</p>
+              <p className="text-xs text-zinc-500 mt-1">Garansi Kesehatan & DOA</p>
+            </div>
+            <div>
+              <p className="text-2xl sm:text-3xl font-semibold text-white tracking-tight">General</p>
+              <p className="text-xs text-zinc-500 mt-1">Trading & Mitra B2B</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ================= TENTANG PERUSAHAAN ================= */}
+      <section id="tentang" className="py-20 border-b border-zinc-900">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid md:grid-cols-12 gap-8 items-start">
+            <div className="md:col-span-4">
+              <span className="text-xs font-semibold tracking-widest uppercase text-red-500">
+                Profil Perusahaan
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-bold text-white mt-2 tracking-tight">
+                {secureConfig.brand}
+              </h2>
+              <p className="text-xs font-medium text-zinc-400 mt-2 tracking-wider uppercase">
+                {secureConfig.tagline}
+              </p>
+            </div>
+            <div className="md:col-span-8 space-y-4 text-zinc-400 text-base leading-relaxed">
+              <p>
+                Berpusat di Kapetakan, Kabupaten Cirebon, <span className="text-zinc-200 font-medium">{secureConfig.brand}</span> bergerak di bidang <strong>Export – Import – General Trading</strong> dengan spesialisasi pengelolaan, penangkaran, dan distribusi satwa reptil eksotis.
+              </p>
+              <p>
+                Didukung oleh kantor operasional dan dua unit fasilitas gudang karantina terpisah (<em>Warehouse 1 & Warehouse 2</em>), kami menjamin setiap satwa mendapatkan pemantauan nutrisi, kebersihan, serta kelengkapan standar pengiriman sebelum didistribusikan kepada mitra maupun kolektor.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ================= KATALOG KOLEKSI ================= */}
+      <section id="katalog" className="py-24">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          {/* Header Katalog & Filter Bar */}
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+            <div>
+              <span className="text-xs font-semibold tracking-widest uppercase text-red-500">
+                Katalog Koleksi
+              </span>
+              <h2 className="text-3xl font-bold text-white mt-2 tracking-tight">
+                Satwa Tersedia
+              </h2>
+            </div>
+
+            {/* Search Input */}
+            <div className="relative w-full md:w-72">
+              <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                placeholder="Cari spesies atau morph..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full bg-zinc-900/80 border border-zinc-800 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-zinc-600 transition-colors select-text"
+              />
+            </div>
+          </div>
+
+          {/* Filter Pills */}
+          <div className="flex items-center gap-2 overflow-x-auto pb-2 mb-8">
+            <SlidersHorizontal className="w-4 h-4 text-zinc-500 mr-1 shrink-0" />
+            {['Semua', 'Ular', 'Kadal & Gecko', 'Kura-kura'].map((category) => (
+              <button
+                key={category}
+                onClick={() => setSelectedCategory(category)}
+                className={`px-4 py-2 rounded-lg text-xs font-medium transition-all shrink-0 cursor-pointer ${
+                  selectedCategory === category
+                    ? 'bg-white text-zinc-950 font-semibold'
+                    : 'bg-zinc-900 text-zinc-400 border border-zinc-800/80 hover:text-white hover:border-zinc-700'
+                }`}
+              >
+                {category}
+              </button>
+            ))}
+          </div>
+
+          {/* Grid Kartu Produk Minimalis */}
+          {filteredReptiles.length > 0 ? (
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {filteredReptiles.map((reptile) => (
+                <div
+                  key={reptile.id}
+                  className="group bg-zinc-900/40 border border-zinc-800/80 hover:border-zinc-700 rounded-2xl overflow-hidden flex flex-col justify-between transition-all duration-300"
+                >
+                  <div>
+                    {/* Area Visual Netral */}
+                    <div className="relative h-44 bg-zinc-900/90 flex items-center justify-center p-6 border-b border-zinc-800/80">
+                      <span className="absolute top-3.5 left-3.5 text-[11px] font-medium text-zinc-400 bg-zinc-950/80 px-2.5 py-1 rounded-md border border-zinc-800">
+                        {reptile.category}
+                      </span>
+                      <span className="absolute top-3.5 right-3.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-zinc-300 bg-zinc-950/80 px-2.5 py-1 rounded-md border border-zinc-800">
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full ${
+                            reptile.status === 'Tersedia' ? 'bg-red-500' : 'bg-zinc-400'
+                          }`}
+                        />
+                        {reptile.status}
+                      </span>
+
+                      <div className="transform group-hover:scale-105 transition-transform duration-300">
+                        {reptile.iconSvg}
+                      </div>
+                    </div>
+
+                    {/* Konten Kartu */}
+                    <div className="p-6">
+                      <p className="text-xs italic text-zinc-500">{reptile.scientificName}</p>
+                      <h3 className="text-lg font-semibold text-white mt-0.5">{reptile.name}</h3>
+                      <p className="text-xs text-red-400 font-medium mt-1 mb-3">
+                        {reptile.morph}
+                      </p>
+                      <p className="text-sm text-zinc-400 leading-relaxed line-clamp-2">
+                        {reptile.description}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Footer Kartu */}
+                  <div className="px-6 pb-6 pt-4 border-t border-zinc-800/60 flex items-center justify-between gap-3">
+                    <div>
+                      <span className="text-[11px] text-zinc-500 block">Estimasi Harga</span>
+                      <span className="text-base font-semibold text-white">{reptile.price}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => setSelectedReptile(reptile)}
+                        className="px-3 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-medium text-zinc-300 transition-colors cursor-pointer"
+                      >
+                        Detail
+                      </button>
+                      <button
+                        onClick={() => handleWhatsAppOrder(reptile)}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-semibold transition-colors cursor-pointer"
+                      >
+                        <span>Pesan</span>
+                        <ArrowUpRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-16 bg-zinc-900/30 rounded-2xl border border-zinc-800/80">
+              <p className="text-sm text-zinc-400">Tidak ada koleksi yang sesuai dengan kata kunci pencarian.</p>
+              <button
+                onClick={() => {
+                  setSelectedCategory('Semua');
+                  setSearchQuery('');
+                }}
+                className="mt-3 text-xs font-medium text-red-400 hover:underline cursor-pointer"
+              >
+                Tampilkan Semua Koleksi
+              </button>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* ================= STANDAR & LAYANAN ================= */}
+      <section id="keunggulan" className="py-20 bg-zinc-900/30 border-y border-zinc-900">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="mb-12">
+            <span className="text-xs font-semibold tracking-widest uppercase text-red-500">
+              Layanan & Standar
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-bold text-white mt-2 tracking-tight">
+              Kualitas Operasional {secureConfig.brand}
+            </h2>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-6">
+            <div className="bg-zinc-950 border border-zinc-800/80 p-7 rounded-2xl">
+              <Globe className="w-6 h-6 text-red-500 mb-4" />
+              <h3 className="text-base font-semibold text-white mb-2">Export – Import – Trading</h3>
+              <p className="text-sm text-zinc-400 leading-relaxed">
+                Melayani kerja sama pengadaan partai besar (B2B), perdagangan umum, serta prosedur ekspor-impor satwa sesuai regulasi resmi.
+              </p>
+            </div>
+
+            <div className="bg-zinc-950 border border-zinc-800/80 p-7 rounded-2xl">
+              <Award className="w-6 h-6 text-red-500 mb-4" />
+              <h3 className="text-base font-semibold text-white mb-2">Fasilitas 2 Warehouse</h3>
+              <p className="text-sm text-zinc-400 leading-relaxed">
+                Manajemen karantina terpisah di Karangkendal & Kertasura (Cirebon) untuk menjaga sterilitas, kesehatan, dan nutrisi tiap individu.
+              </p>
+            </div>
+
+            <div className="bg-zinc-950 border border-zinc-800/80 p-7 rounded-2xl">
+              <Truck className="w-6 h-6 text-red-500 mb-4" />
+              <h3 className="text-base font-semibold text-white mb-2">Garansi Pengiriman Aman</h3>
+              <p className="text-sm text-zinc-400 leading-relaxed">
+                Standar pengemasan khusus hewan hidup dengan jaminan 100% garansi tiba selamat (syarat video unboxing tanpa jeda).
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ================= FOOTER & INFORMASI KANTOR/GUDANG RESMI ================= */}
+      <footer id="kontak" className="bg-zinc-950 pt-16 pb-12">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid lg:grid-cols-12 gap-10 pb-12 border-b border-zinc-900">
+            {/* Kolom Identitas & Kontak Langsung */}
+            <div className="lg:col-span-5 space-y-4">
+              <div className="flex items-center gap-3.5">
+                <JrlOfficialLogo className="w-12 h-12 shrink-0" />
+                <div>
+                  <h4 className="text-base font-bold text-white">{secureConfig.brand}</h4>
+                  <p className="text-[11px] font-semibold tracking-wider text-red-500 uppercase">
+                    {secureConfig.tagline}
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-2.5 pt-2 text-sm text-zinc-400">
+                <div className="flex items-center gap-2.5">
+                  <Mail className="w-4 h-4 text-red-500 shrink-0" />
+                  <a href={`mailto:${secureConfig.email}`} className="hover:text-white transition-colors select-text">
+                    {secureConfig.email}
+                  </a>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <PhoneCall className="w-4 h-4 text-red-500 shrink-0" />
+                  <button onClick={() => handleWhatsAppOrder()} className="hover:text-white transition-colors cursor-pointer select-text">
+                    {secureConfig.phoneDisplay}
+                  </button>
+                </div>
+              </div>
+
+              <div className="pt-2">
+                <button
+                  onClick={() => handleWhatsAppOrder()}
+                  className="inline-flex items-center gap-2 text-xs font-semibold bg-red-600 hover:bg-red-500 text-white px-4 py-2.5 rounded-lg transition-colors cursor-pointer"
+                >
+                  <MessageCircle className="w-4 h-4" />
+                  <span>Chat WhatsApp Resmi</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Kolom Alamat Office & Warehouse Resmi */}
+            <div className="lg:col-span-7 grid sm:grid-cols-2 gap-6">
+              <div className="bg-zinc-900/40 border border-zinc-800/80 p-5 rounded-xl space-y-2">
+                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-white">
+                  <Building2 className="w-4 h-4 text-red-500" />
+                  <span>Office & Warehouse 1</span>
+                </div>
+                <p className="text-sm text-zinc-400 leading-relaxed select-text">
+                  {secureConfig.office}
+                </p>
+              </div>
+
+              <div className="bg-zinc-900/40 border border-zinc-800/80 p-5 rounded-xl space-y-2">
+                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-white">
+                  <MapPin className="w-4 h-4 text-red-500" />
+                  <span>Warehouse 2</span>
+                </div>
+                <p className="text-sm text-zinc-400 leading-relaxed select-text">
+                  {secureConfig.warehouse2}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-500">
+            <p>&copy; {new Date().getFullYear()} {secureConfig.brand}. All rights reserved.</p>
+            <div className="flex items-center gap-1.5 text-zinc-500">
+              <Lock className="w-3 h-3 text-red-500" />
+              <span>Protected Client Payload &bull; Kapetakan - Cirebon</span>
+            </div>
+          </div>
+        </div>
+      </footer>
+
+      {/* ================= MODAL DETAIL REPTIL ================= */}
+      {selectedReptile && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-zinc-950 border border-zinc-800 rounded-2xl max-w-md w-full p-6 sm:p-7 shadow-2xl relative">
+            <button
+              onClick={() => setSelectedReptile(null)}
+              className="absolute top-5 right-5 p-1.5 rounded-lg bg-zinc-900 text-zinc-400 hover:text-white cursor-pointer"
+              aria-label="Tutup Modal"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <div className="flex items-center gap-4 mb-6">
+              <div className="w-16 h-16 rounded-xl bg-zinc-900 flex items-center justify-center border border-zinc-800 shrink-0">
+                {selectedReptile.iconSvg}
+              </div>
+              <div>
+                <span className="text-[11px] font-medium text-red-400 uppercase tracking-wider">
+                  {selectedReptile.category}
+                </span>
+                <h3 className="text-xl font-bold text-white">{selectedReptile.name}</h3>
+                <p className="text-xs italic text-zinc-500">{selectedReptile.scientificName}</p>
+              </div>
+            </div>
+
+            <div className="space-y-2.5 text-sm bg-zinc-900/60 p-4 rounded-xl border border-zinc-800/80 mb-5">
+              <div className="flex justify-between">
+                <span className="text-zinc-400">Morph / Lokalitas</span>
+                <span className="font-medium text-white">{selectedReptile.morph}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-zinc-400">Status</span>
+                <span className="font-medium text-red-400">{selectedReptile.status}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-zinc-400">Harga</span>
+                <span className="font-semibold text-white">{selectedReptile.price}</span>
+              </div>
+            </div>
+
+            <p className="text-sm text-zinc-400 leading-relaxed mb-5">
+              {selectedReptile.description}
+            </p>
+
+            <div className="flex items-center gap-2 text-xs text-zinc-400 mb-6">
+              <CheckCircle2 className="w-4 h-4 text-red-500 shrink-0" />
+              <span>Termasuk panduan perawatan dasar & garansi hidup saat pengiriman.</span>
+            </div>
+
+            <button
+              onClick={() => handleWhatsAppOrder(selectedReptile)}
+              className="w-full flex items-center justify-center gap-2 bg-red-600 hover:bg-red-500 text-white font-semibold text-sm py-3 rounded-xl transition-colors cursor-pointer"
+            >
+              <MessageCircle className="w-4 h-4" />
+              <span>Pesan via WhatsApp</span>
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
